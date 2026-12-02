@@ -282,3 +282,10 @@ Explicit potential/operation constraints are enforced before submission. Endpoin
 failures preserve resumable checkpoints, and reports assess every job separately
 from unverified model commentary. See [scientific reliability](docs/SCIENTIFIC_RELIABILITY.md)
 for CLI examples, recovery, outcome meanings, and evaluation limits.
+
+### ToolUniverse scientific lookups
+
+An optional ToolUniverse adapter adds allowlisted protein and literature lookups
+through bounded discovery, exact argument schemas and paginated evidence. It
+coexists with local scientific calculators. See [installation, live probe and
+agent usage](docs/TOOLUNIVERSE.md).

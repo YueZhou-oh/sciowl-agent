@@ -66,6 +66,12 @@ class PotentialList(Args):
     limit: int = Field(default=10, ge=1, le=20)
 
 
+class ExternalEvidence(Args):
+    evidence_id: str
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=2000, ge=1, le=2000)
+
+
 class Empty(Args):
     pass
 
@@ -91,3 +97,9 @@ def tool_schemas(names=None):
     return [{"type":"function", "function":{"name":name,"description":description,
              "parameters":model.model_json_schema()}} for name,(model,description) in TOOLS.items() if names is None or name in names]
 
+
+
+def external_evidence_schema():
+    return {"type": "function", "function": {"name": "read_external_evidence",
+            "description": "Read a bounded character page of a stored external lookup response; cite its result_id. Use next_offset for more.",
+            "parameters": ExternalEvidence.model_json_schema()}}

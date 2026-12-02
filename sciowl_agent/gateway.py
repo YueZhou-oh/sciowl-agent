@@ -1,18 +1,34 @@
 import hashlib
 from pydantic import ValidationError
-from .contracts import TOOLS
+from .contracts import TOOLS, ExternalEvidence, external_evidence_schema
+from .tooluniverse_backend import BackendError
 from .science import Registry,load_atoms,inspect,analyze_msd
 from .store import canonical
 from .reliability import preflight, check_constraints
 
 
 class Gateway:
-    def __init__(self,store,registry=None):
+    def __init__(self,store,registry=None,external=None):
         self.store=store
         self.registry=registry or Registry()
+        from .tooluniverse_backend import ToolUniverseBackend
+        self.external = external if external is not None else ToolUniverseBackend.from_environment()
+
+    def selected_schemas(self, messages):
+        from .discovery import selected_schemas
+        external = self.external.schemas if self.external else {}
+        schemas = selected_schemas(messages, external=external)
+        if self.external:
+            schemas.append(external_evidence_schema())
+        return schemas
 
     def call(self,name,arguments,session_id="cli"):
         try:
+            if self.external and name in self.external.schemas:
+                return self.external.call(self.store, name, arguments)
+            if name == "read_external_evidence" and self.external:
+                from .tooluniverse_backend import evidence_page
+                return evidence_page(self.store, **ExternalEvidence.model_validate(arguments).model_dump())
             if name not in TOOLS:
                 raise ValueError("Tool not available")
             args=TOOLS[name][0].model_validate(arguments).model_dump()
@@ -33,10 +49,13 @@ class Gateway:
                         "notice":"Compact catalog; check_potential validates exact compatibility. Compatibility is not accuracy validation."}
             elif name=="search_tools":
                 from .discovery import search_tools
+                external = self.external.schemas if self.external else {}
+                descriptions = {k: v[1] for k, v in TOOLS.items()}
+                descriptions.update({k: v["function"]["description"] for k, v in external.items()})
                 result={"discovery":"tools", "tools":[
-                    {"name":key,"description":TOOLS[key][1][:240]}
-                    for key in search_tools(args["query"], offset=args["offset"])],
-                    "next_offset":args["offset"]+3 if len(search_tools(args["query"], limit=4, offset=args["offset"]))>3 else None}
+                    {"name":key,"description":descriptions[key][:240]}
+                    for key in search_tools(args["query"], offset=args["offset"], external=external)],
+                    "next_offset":args["offset"]+3 if len(search_tools(args["query"], limit=4, offset=args["offset"], external=external))>3 else None}
             elif name=="inspect_structure":
                 result=inspect(load_atoms(self.store,args["structure_id"]))
             elif name=="check_potential":
@@ -78,6 +97,8 @@ class Gateway:
                 j=self.store.submit(spec,key)
                 result={"job_id":j["id"],"status":j["status"],"idempotency_key":key}
             return {"ok":True,**result}
+        except BackendError as exc:
+            return {"ok":False,"error":{"code":"EXTERNAL_TOOL_ERROR","message":str(exc)}}
         except (ValueError,ValidationError,KeyError) as exc:
             return {"ok":False,"error":{"code":"INVALID_REQUEST","message":str(exc)[:2000]}}
 

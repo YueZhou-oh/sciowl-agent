@@ -7,7 +7,7 @@ import httpx
 from typing import TypedDict
 from langgraph.graph import StateGraph,START,END
 from .model import SYSTEM, ContextLimitError
-from .discovery import selected_schemas, schema_size, SCHEMA_BYTES
+from .discovery import schema_size, SCHEMA_BYTES
 from .store import canonical
 from .reliability import CALCULATIONS, assess_job
 
@@ -64,7 +64,7 @@ class Harness:
             s["status"]="context_limit"
             return self.persist(s)
         try:
-            schemas=selected_schemas(s["messages"])
+            schemas=self.gateway.selected_schemas(s["messages"])
             if schema_size(schemas)>SCHEMA_BYTES:
                 raise ContextLimitError("Selected tool schemas exceed 24000 bytes")
             self.store.event(s["session_id"], {"model_context": {
@@ -158,7 +158,7 @@ class Harness:
         assessments=[assess_job(self.store,self.store.job(j),obj["evidence_ids"]) for j in s["jobs"]]
         report={"session_id":s["session_id"],"job_assessments":assessments,"model_commentary":obj["summary"],
                 "commentary_verified":False,"evidence":facts,
-                "notice":"Numerical evidence is tool-generated. Model commentary requires scientific review."}
+                "notice":"Evidence is tool-generated and may include external source observations. Model commentary requires scientific review."}
         s["report_id"]=self.store.put_json(report,"report")
         s["status"]="completed"
 
