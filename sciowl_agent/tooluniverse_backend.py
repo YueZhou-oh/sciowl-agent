@@ -126,7 +126,7 @@ def evidence_page(store, evidence_id, offset=0, limit=2000):
     data = store.get_json(evidence_id, 'external_evidence')
     text = canonical(data['response'])
     end = min(offset + limit, len(text))
-    return {'ok': True, 'result_id': evidence_id, 'provider': 'tooluniverse',
+    return {'ok': True, 'result_id': evidence_id, 'provider': data['provider'],
             'tool': data['tool'], 'preview': text[offset:end], 'offset': offset,
             'next_offset': end if end < len(text) else None, 'total_chars': len(text),
             'truncated': end < len(text), 'notice': data['notice']}
