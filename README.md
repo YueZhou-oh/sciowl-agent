@@ -289,3 +289,20 @@ An optional ToolUniverse adapter adds allowlisted protein and literature lookups
 through bounded discovery, exact argument schemas and paginated evidence. It
 coexists with local scientific calculators. See [installation, live probe and
 agent usage](docs/TOOLUNIVERSE.md).
+
+### Offline Swiss-Prot function lookup
+
+Build an index once from your reviewed UniProt XML or XML.gz. Supply the release
+identifier of your download. Rebuilding replaces the index after a successful import.
+
+```bash
+export SCIOWL_SWISSPROT_DB=/data/swissprot.sqlite
+python -m sciowl_agent.swissprot --xml /data/uniprot_sprot.xml.gz --db "$SCIOWL_SWISSPROT_DB" --release YOUR_RELEASE
+unset SCIOWL_TOOLUNIVERSE_CONFIG
+python -m sciowl_agent.cli --workspace runs/offline tool local_uniprot_function '{"accession":"P05067"}'
+```
+
+The agent discovers this tool when the DB variable is set. Primary and secondary
+accessions resolve to the reviewed record. Results include function annotations,
+linked evidence, the snapshot label, and a citable artifact ID. An absent accession
+returns a local miss. No ToolUniverse installation is needed for this backend.

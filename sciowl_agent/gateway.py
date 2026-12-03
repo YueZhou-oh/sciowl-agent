@@ -1,4 +1,6 @@
 import hashlib
+import os
+from . import swissprot
 from pydantic import ValidationError
 from .contracts import TOOLS, ExternalEvidence, external_evidence_schema
 from .tooluniverse_backend import BackendError
@@ -14,19 +16,29 @@ class Gateway:
         from .tooluniverse_backend import ToolUniverseBackend
         self.external = external if external is not None else ToolUniverseBackend.from_environment()
 
+        self.swissprot_db = os.environ.get("SCIOWL_SWISSPROT_DB")
+
+    def lookup_schemas(self):
+        schemas = dict(self.external.schemas) if self.external else {}
+        if self.swissprot_db:
+            schemas[swissprot.NAME] = swissprot.SCHEMA
+        return schemas
+
     def selected_schemas(self, messages):
         from .discovery import selected_schemas
-        external = self.external.schemas if self.external else {}
+        external = self.lookup_schemas()
         schemas = selected_schemas(messages, external=external)
-        if self.external:
+        if external:
             schemas.append(external_evidence_schema())
         return schemas
 
     def call(self,name,arguments,session_id="cli"):
         try:
+            if self.swissprot_db and name == swissprot.NAME:
+                return swissprot.lookup(self.store, self.swissprot_db, arguments)
             if self.external and name in self.external.schemas:
                 return self.external.call(self.store, name, arguments)
-            if name == "read_external_evidence" and self.external:
+            if name == "read_external_evidence" and (self.external or self.swissprot_db):
                 from .tooluniverse_backend import evidence_page
                 return evidence_page(self.store, **ExternalEvidence.model_validate(arguments).model_dump())
             if name not in TOOLS:
@@ -49,7 +61,7 @@ class Gateway:
                         "notice":"Compact catalog; check_potential validates exact compatibility. Compatibility is not accuracy validation."}
             elif name=="search_tools":
                 from .discovery import search_tools
-                external = self.external.schemas if self.external else {}
+                external = self.lookup_schemas()
                 descriptions = {k: v[1] for k, v in TOOLS.items()}
                 descriptions.update({k: v["function"]["description"] for k, v in external.items()})
                 result={"discovery":"tools", "tools":[
