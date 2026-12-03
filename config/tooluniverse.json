@@ -1,0 +1,13 @@
+{
+  "timeout_seconds": 90,
+  "tools": {
+    "tu_uniprot_function": {
+      "name": "UniProt_get_function_by_accession",
+      "read_only": true
+    },
+    "tu_literature_search": {
+      "name": "PubTator3_LiteratureSearch",
+      "read_only": true
+    }
+  }
+}
