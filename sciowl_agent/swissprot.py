@@ -43,7 +43,8 @@ def build(source, database, release, *, progress=None):
         opener = gzip.open if source.suffix == '.gz' else open
         with closing(sqlite3.connect(staging)) as db, opener(source, 'rb') as stream:
             db.executescript('CREATE TABLE records(id TEXT PRIMARY KEY, data TEXT);'
-                             'CREATE TABLE accessions(accession TEXT PRIMARY KEY, id TEXT);'
+                             'CREATE TABLE accessions(accession TEXT NOT NULL, id TEXT NOT NULL, '
+                             'PRIMARY KEY(accession, id));'
                              'CREATE TABLE snapshot(release TEXT);')
             db.execute('INSERT INTO snapshot VALUES (?)', (release,))
             events = ET.iterparse(stream, events=('start', 'end'))
@@ -75,7 +76,8 @@ def build(source, database, release, *, progress=None):
                                     dict(ref.attrib) for ref in e.iter(namespace + 'dbReference')]})
                             functions.append({'text': ''.join(text.itertext()), 'evidence': refs})
                     db.execute('INSERT INTO records VALUES (?,?)', (primary, json.dumps(functions)))
-                    db.executemany('INSERT INTO accessions VALUES (?,?)', ((i, primary) for i in ids))
+                    db.executemany('INSERT INTO accessions VALUES (?,?) ON CONFLICT(accession, id) DO NOTHING',
+                                   ((i, primary) for i in ids))
                     count += 1
                     if progress and count % 25_000 == 0:
                         progress(f'Indexed {count:,} reviewed entries so far.')
@@ -99,12 +101,22 @@ def lookup(store, database, arguments):
     uri = Path(database).resolve().as_uri() + '?mode=ro'
     try:
         with closing(sqlite3.connect(uri, uri=True)) as db:
-            row = db.execute('SELECT records.id,data,release FROM accessions JOIN records USING(id) '
-                             'CROSS JOIN snapshot WHERE accession=?', (accession,)).fetchone()
+            rows = db.execute(
+                'SELECT records.id,data,release FROM accessions JOIN records USING(id) '
+                'CROSS JOIN snapshot WHERE accession=? '
+                'ORDER BY (records.id = accessions.accession) DESC, records.id LIMIT 2',
+                (accession,),
+            ).fetchall()
     except sqlite3.Error as exc:
         raise ValueError('Cannot read Swiss-Prot index. Check SCIOWL_SWISSPROT_DB and build the index first.') from exc
-    if row is None:
+    if not rows:
         raise ValueError('Accession absent from local Swiss-Prot snapshot')
+    row = rows[0]
+    if row[0] != accession and len(rows) > 1:
+        raise ValueError(
+            f'Secondary accession {accession} matches multiple records '
+            f'(including {row[0]} and {rows[1][0]}). Use a primary accession.'
+        )
     record = {'provider': 'local_swissprot', 'tool': NAME, 'arguments': {'accession': accession},
               'response': {'primary_accession': row[0], 'release': row[2], 'functions': json.loads(row[1])},
               'notice': 'Annotations from the local reviewed UniProt snapshot.'}
