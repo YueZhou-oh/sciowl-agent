@@ -1,5 +1,6 @@
 """Index a local reviewed UniProt XML snapshot and retrieve annotated functions."""
 import argparse
+from collections import Counter
 from contextlib import closing
 import gzip
 import json
@@ -7,12 +8,16 @@ import os
 from pathlib import Path
 import sqlite3
 import tempfile
+import sys
 import xml.etree.ElementTree as ET
 
 from .contracts import Args
 from .tooluniverse_backend import evidence_page
 
-NS = '{http://uniprot.org/uniprot}'
+UNIPROT_ROOTS = {
+    '{http://uniprot.org/uniprot}uniprot',
+    '{https://uniprot.org/uniprot}uniprot',
+}
 NAME = 'local_uniprot_function'
 
 
@@ -25,7 +30,7 @@ SCHEMA = {'type': 'function', 'function': {
     'parameters': Lookup.model_json_schema()}}
 
 
-def build(source, database, release):
+def build(source, database, release, *, progress=None):
     source, database = Path(source), Path(database)
     if source.resolve() == database.resolve():
         raise ValueError('Choose a separate database path')
@@ -33,6 +38,7 @@ def build(source, database, release):
     with tempfile.NamedTemporaryFile(dir=database.parent, delete=False) as tmp:
         staging = Path(tmp.name)
     count = 0
+    datasets = Counter()
     try:
         opener = gzip.open if source.suffix == '.gz' else open
         with closing(sqlite3.connect(staging)) as db, opener(source, 'rb') as stream:
@@ -42,28 +48,45 @@ def build(source, database, release):
             db.execute('INSERT INTO snapshot VALUES (?)', (release,))
             events = ET.iterparse(stream, events=('start', 'end'))
             _, root = next(events)
+            if root.tag not in UNIPROT_ROOTS:
+                raise ValueError(
+                    f'Expected a UniProtKB XML root, found {root.tag!r}. '
+                    'Use the reviewed UniProtKB Swiss-Prot XML export.'
+                )
+            namespace = root.tag.removesuffix('uniprot')
+            if progress:
+                progress(f'Reading {source.name} as UniProtKB XML.')
             for event, entry in events:
-                if event != 'end' or entry.tag != NS + 'entry':
+                if event != 'end' or entry.tag != namespace + 'entry':
                     continue
-                if entry.get('dataset') == 'Swiss-Prot':
-                    ids = [node.text for node in entry.findall(NS + 'accession')]
+                dataset = entry.get('dataset')
+                datasets[dataset or '<missing>'] += 1
+                if dataset == 'Swiss-Prot':
+                    ids = [node.text for node in entry.findall(namespace + 'accession')]
                     primary = ids[0]
-                    evidence = {e.get('key'): e for e in entry.findall(NS + 'evidence')}
+                    evidence = {e.get('key'): e for e in entry.findall(namespace + 'evidence')}
                     functions = []
-                    for comment in entry.findall(f"{NS}comment[@type='function']"):
-                        for text in comment.findall(NS + 'text'):
+                    for comment in entry.findall(f"{namespace}comment[@type='function']"):
+                        for text in comment.findall(namespace + 'text'):
                             refs = []
                             for key in (text.get('evidence') or '').split():
                                 e = evidence[key]
                                 refs.append({'code': e.get('type'), 'sources': [
-                                    dict(ref.attrib) for ref in e.iter(NS + 'dbReference')]})
+                                    dict(ref.attrib) for ref in e.iter(namespace + 'dbReference')]})
                             functions.append({'text': ''.join(text.itertext()), 'evidence': refs})
                     db.execute('INSERT INTO records VALUES (?,?)', (primary, json.dumps(functions)))
                     db.executemany('INSERT INTO accessions VALUES (?,?)', ((i, primary) for i in ids))
                     count += 1
+                    if progress and count % 25_000 == 0:
+                        progress(f'Indexed {count:,} reviewed entries so far.')
                 root.clear()
             if not count:
-                raise ValueError('No reviewed Swiss-Prot entries found')
+                observed = ', '.join(f'{label!r}: {n:,}' for label, n in datasets.most_common(5))
+                raise ValueError(
+                    'No reviewed Swiss-Prot entries found. Expected dataset="Swiss-Prot". '
+                    f'Observed datasets: {observed or "no entry elements"}. '
+                    'Use the reviewed UniProtKB Swiss-Prot XML export.'
+                )
             db.commit()
         os.replace(staging, database)
     finally:
@@ -94,4 +117,9 @@ if __name__ == '__main__':
     parser.add_argument('--db', required=True)
     parser.add_argument('--release', required=True, help='Release or identifying label of the downloaded snapshot')
     args = parser.parse_args()
-    print(f'Indexed {build(args.xml, args.db, args.release)} reviewed entries.')
+    try:
+        count = build(args.xml, args.db, args.release,
+                      progress=lambda message: print(message, file=sys.stderr, flush=True))
+    except (ValueError, ET.ParseError, OSError, EOFError, sqlite3.Error) as exc:
+        parser.exit(1, f'Swiss-Prot import failed: {exc}\n')
+    print(f'Indexed {count} reviewed entries.')

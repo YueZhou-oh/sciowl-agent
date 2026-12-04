@@ -27,3 +27,27 @@ def test_offline(tmp_path, monkeypatch, compressed):
     assert data['functions'][0]['evidence'][0]['sources'][0]['id'] == '123'
     assert gateway.call('read_external_evidence', {'evidence_id':hit['result_id']}) == hit
     assert not gateway.call(NAME, {'accession':'missing'})['ok']
+
+
+@pytest.mark.parametrize('xml, diagnostic', [
+    ('<uniref xmlns="http://uniprot.org/uniref"/>', 'Expected a UniProtKB XML root'),
+    ('<uniprot xmlns="http://uniprot.org/uniprot"><entry dataset="TrEMBL"/></uniprot>', 'TrEMBL'),
+    ('<uniprot xmlns="http://uniprot.org/uniprot"><entry/></uniprot>', '<missing>'),
+])
+def test_wrong_export_does_not_replace_index(tmp_path, xml, diagnostic):
+    source = tmp_path / 'source.xml'
+    source.write_text(xml)
+    db = tmp_path / 'index.sqlite'
+    db.write_bytes(b'existing index')
+    with pytest.raises(ValueError, match=diagnostic):
+        build(source, db, 'fixture')
+    assert db.read_bytes() == b'existing index'
+
+
+def test_https_namespace_and_progress(tmp_path):
+    source = tmp_path / 'source.xml'
+    source.write_text('<uniprot xmlns="https://uniprot.org/uniprot">'
+                      '<entry dataset="Swiss-Prot"><accession>P05067</accession></entry></uniprot>')
+    messages = []
+    assert build(source, tmp_path / 'index.sqlite', 'fixture', progress=messages.append) == 1
+    assert messages == ['Reading source.xml as UniProtKB XML.']
