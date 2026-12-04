@@ -51,3 +51,26 @@ def test_https_namespace_and_progress(tmp_path):
     messages = []
     assert build(source, tmp_path / 'index.sqlite', 'fixture', progress=messages.append) == 1
     assert messages == ['Reading source.xml as UniProtKB XML.']
+
+
+def test_shared_accessions(tmp_path, monkeypatch):
+    source = tmp_path / 'shared.xml'
+    source.write_text(
+        '<uniprot xmlns="http://uniprot.org/uniprot">'
+        '<entry dataset="Swiss-Prot"><accession>P05067</accession>'
+        '<accession>SHARED</accession><accession>SHARED</accession>'
+        '<accession>UNIQUE</accession><accession>P12345</accession></entry>'
+        '<entry dataset="Swiss-Prot"><accession>P12345</accession>'
+        '<accession>SHARED</accession></entry></uniprot>'
+    )
+    db = tmp_path / 'index.sqlite'
+    assert build(source, db, 'fixture') == 2
+    monkeypatch.setenv('SCIOWL_SWISSPROT_DB', str(db))
+    monkeypatch.delenv('SCIOWL_TOOLUNIVERSE_CONFIG', raising=False)
+    gateway = Gateway(Store(tmp_path / 'run'))
+    for accession, expected in [('P12345', 'P12345'), ('UNIQUE', 'P05067')]:
+        result = gateway.call(NAME, {'accession': accession})
+        assert json.loads(result['preview'])['primary_accession'] == expected
+    result = gateway.call(NAME, {'accession': 'SHARED'})
+    assert not result['ok']
+    assert 'matches multiple records' in result['error']['message']
