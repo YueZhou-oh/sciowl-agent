@@ -1,0 +1,14 @@
+{
+  "grace": {
+    "backend": "grace",
+    "model_path": "/dpc-zhouy/zhouy/sciowl-agent-tools/demo/GRACE/GRACE-2L-SMAX-OMAT-large",
+    "python_executable": "/dpc-zhouy/zhouy/miniconda3/envs/GRACE/bin/python",
+    "sha256": "56e6eb4514d3cf113f1964cb7ac4cc1e8e3f95f7a17276bccf9384a64daf22bb",
+    "element_set": "omat24_matpes_89",
+    "timeout_s": 600,
+    "max_atoms": 256,
+    "demo_only": true,
+    "revision": "GRACE-2L-SMAX-OMAT-large",
+    "domain": "Local GRACE checkpoint; application accuracy not independently validated"
+  }
+}
