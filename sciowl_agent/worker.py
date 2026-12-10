@@ -43,6 +43,8 @@ def run_one(store, timeout_s=600., *, show_progress=False):
         packages = ()
         if backend == "mace":
             packages = ("mace-torch", "torch", "e3nn")
+        elif backend == "sevennet":
+            packages = ("sevenn", "torch", "torch-geometric", "e3nn")
         elif backend == "matcalc":
             packages = ("matcalc", "matgl", "mace-torch", "tensorpotential", "sevenn",
                         "orb-models", "upet", "fairchem-core", "torch", "tensorflow")

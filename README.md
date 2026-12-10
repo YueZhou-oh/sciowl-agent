@@ -345,3 +345,22 @@ stage the provider's weights/cache first. The sample entries use upstream device
 Supply a registry `device` only for loaders that accept it. Job provenance captures the
 canonical model name and installed package versions. The native local MACE and isolated
 GRACE integrations remain available through their existing registries.
+
+### SevenNet with the existing Python 3.10 worker
+
+The native `sevennet_0` entry uses SevenNet's ASE calculator and the same `7net-0`
+checkpoint as MatCalc's `SevenNet-MPtrj-0`. In the active SciOWL environment,
+the following pins the installed Torch build during dependency resolution:
+
+```bash
+export SCIOWL_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+pin="$(mktemp)"
+"$SCIOWL_PYTHON" -c 'import torch; print("torch==" + torch.__version__)' > "$pin"
+"$SCIOWL_PYTHON" -m pip install -c "$pin" '.[sevennet]'
+export SCIOWL_REGISTRY="$PWD/registry/registry_sevennet.json"
+bash docs/run_at_once.sh scripts/Cu4_fcc_emt_demo.cif \
+  'Use sevennet_0 to relax below 0.3 eV/Angstrom in at most 5 steps and report actual convergence.'
+```
+
+The example admits Cu and uses SevenNet's automatic device selection. Set the registry
+entry's `device` to `cuda` to require a GPU. Each other provider has its own dependencies.

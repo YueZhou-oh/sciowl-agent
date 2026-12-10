@@ -98,6 +98,9 @@ class Registry:
             if cfg.get("device","cpu").startswith("npu"):
                 raise ValueError("Upstream MACE NPU execution is not validated by this release; use a separately validated backend")
             cfg["model_path"] = str(path)
+        elif cfg["backend"] == "sevennet":
+            if cfg.get("model") != "7net-0":
+                raise ValueError("The native SevenNet backend requires the 7net-0 checkpoint")
         elif cfg["backend"] == "matcalc":
             from .matcalc_backend import validate_config
             validate_config(cfg)
@@ -122,6 +125,9 @@ class Registry:
 def calculator(cfg,directory=None):
     if cfg["backend"] == "emt":
         return EMT()
+    if cfg["backend"] == "sevennet":
+        from sevenn.calculator import SevenNetCalculator
+        return SevenNetCalculator(model=cfg["model"], device=cfg.get("device", "auto"))
     if cfg["backend"] == "matcalc":
         from .matcalc_backend import load_calculator
         return load_calculator(cfg)
