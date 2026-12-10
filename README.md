@@ -405,6 +405,24 @@ For dependency experiments, clone the worker environment first, check its
 installed requirements with `python -m pip check`, and rerun the CUDA test
 before submitting a relaxation. A CPU pass verifies only the CPU path.
 
+**After uninstalling `nvalchemi-toolkit-ops` and `warp-lang`**
+
+Removing these packages can leave an installed provider with an unsatisfied
+dependency. A clean dependency check alone cannot establish CUDA compatibility.
+
+- [ ] Activate the worker environment and confirm its interpreter with
+  `python -c 'import sys; print(sys.executable)'`. Set
+  `export SCIOWL_PYTHON="$(command -v python)"` for the subsequent run.
+- [ ] Run `python -m pip show nvalchemi-toolkit-ops warp-lang`. After removal,
+  expect pip to report both packages as missing.
+- [ ] Run `python -m pip check`. If it reports a missing requirement, record
+  the provider and version it names. Resolve the conflict in a cloned worker
+  environment before submitting jobs. A later provider install or upgrade can
+  pull the packages back in.
+- [ ] Run the offline QET smoke test above with `SCIOWL_TEST_QET_DEVICE=cuda`
+  in a fresh process. Confirm pytest reports **1 passed** before running a
+  relaxation. A skipped test means inference was never exercised.
+
 ### SevenNet with the existing Python 3.10 worker
 
 The native `sevennet_0` entry uses SevenNet's ASE calculator and the same `7net-0`
