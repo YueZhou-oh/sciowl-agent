@@ -240,7 +240,8 @@ path is resolved relative to your current directory. It imports the structure,
 lets the agent check compatibility and select the requested registered potential,
 and retrieves results. Five optimization steps are a limit, not a convergence guarantee.
 
-`scripts/prepare_registry.py` merges `registry_mace.json` and `registry_nep.json`
+`scripts/prepare_registry.py` merges `registry_mace.json`, `registry_nep.json`, `registry_grace.json`,
+`registry_matcalc.json`, and `registry_sevennet.json`
 from the repository root and `registry/`. It does not interpret the request or load
 models; the agent receives the available registry and interprets the request.
 Conflicting entries fail explicitly. `SCIOWL_REGISTRY` optionally selects a single
@@ -306,3 +307,61 @@ The agent discovers this tool when the DB variable is set. Primary and secondary
 accessions resolve to the reviewed record. Results include function annotations,
 linked evidence, the snapshot label, and a citable artifact ID. An absent accession
 returns a local miss. No ToolUniverse installation is needed for this backend.
+
+### MatCalc foundation potentials
+
+Use the [MatCalc registry](registry/registry_matcalc.json) with the existing single-point,
+batch, fixed-cell relaxation, EOS, and MD tools. Each ID selects one canonical checkpoint.
+The sample registry admits Cu for the supplied CIF. Extend an entry's `elements` using
+the selected checkpoint's documented coverage before submitting other compositions.
+
+| SciOWL potential ID | MatCalc provider extra |
+| --- | --- |
+| `matcalc_m3gnet`, `matcalc_chgnet`, `matcalc_tensornet`, `matcalc_qet` | `matgl` |
+| `matcalc_sevennet` | `sevennet` |
+| `matcalc_orb` | `orb` |
+| `matcalc_pet` | `upet` |
+| `matcalc_uma` | `fairchem` |
+
+From the repository root, select a Python 3.12 environment for MatCalc 0.8.0.
+Install the extra for the checkpoint you want. For example, to run SevenNet:
+
+```bash
+export SCIOWL_PYTHON="$(command -v python3.12)"
+"$SCIOWL_PYTHON" -m pip install '.[matcalc]' 'matcalc[sevennet]==0.8.0'
+export SCIOWL_REGISTRY="$PWD/registry/registry_matcalc.json"
+bash docs/run_at_once.sh scripts/Cu4_fcc_emt_demo.cif \
+  'Use matcalc_sevennet to relax Cu to 0.3 eV/Angstrom in at most 5 steps and report actual convergence.'
+```
+
+Set the usual endpoint variables for the agent. To smoke-test the calculator directly,
+install pytest in that environment and run
+`SCIOWL_TEST_MATCALC_ID=matcalc_sevennet "$SCIOWL_PYTHON" -m pytest -q tests/test_matcalc.py -k pretrained_copper`.
+The smoke test requests energy, forces, and periodic stress. Provider packages can have
+different dependency requirements, so select the corresponding worker environment per run.
+Providers manage their own checkpoint downloads and authentication. For offline work,
+stage the provider's weights/cache first. The sample entries use upstream device defaults.
+Supply a registry `device` only for loaders that accept it. Job provenance captures the
+canonical model name and installed package versions. The native local MACE and isolated
+GRACE integrations remain available through their existing registries.
+
+### SevenNet with the existing Python 3.10 worker
+
+The native `sevennet_0` entry uses SevenNet's ASE calculator and the same `7net-0`
+checkpoint as MatCalc's `SevenNet-MPtrj-0`. In the active SciOWL environment,
+the following pins the Torch distribution version recorded for pip during dependency resolution:
+
+```bash
+export SCIOWL_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+pin="$(mktemp)"
+"$SCIOWL_PYTHON" -c 'from importlib.metadata import version; print("torch==" + version("torch"))' > "$pin"
+"$SCIOWL_PYTHON" -m pip install --dry-run -c "$pin" '.[sevennet]'
+# Proceed only if the plan keeps the installed torch distribution.
+"$SCIOWL_PYTHON" -m pip install -c "$pin" '.[sevennet]'
+export SCIOWL_REGISTRY="$PWD/registry/registry_sevennet.json"
+bash docs/run_at_once.sh scripts/Cu4_fcc_emt_demo.cif \
+  'Use sevennet_0 to relax below 0.3 eV/Angstrom in at most 5 steps and report actual convergence.'
+```
+
+The example admits Cu and uses SevenNet's automatic device selection. Set the registry
+entry's `device` to `cuda` to require a GPU. Each other provider has its own dependencies.

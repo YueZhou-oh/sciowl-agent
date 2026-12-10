@@ -1,0 +1,90 @@
+{
+  "matcalc_m3gnet": {
+    "backend": "matcalc",
+    "model": "M3GNet-MatPES-PBE-2025.2",
+    "elements": [
+      "Cu"
+    ],
+    "demo_only": true,
+    "domain": "M3GNet-MatPES-PBE-2025.2; Cu example registry",
+    "max_atoms": 256,
+    "revision": "M3GNet-MatPES-PBE-2025.2"
+  },
+  "matcalc_chgnet": {
+    "backend": "matcalc",
+    "model": "CHGNet-MatPES-PBE-2026.9-1M",
+    "elements": [
+      "Cu"
+    ],
+    "demo_only": true,
+    "domain": "CHGNet-MatPES-PBE-2026.9-1M; Cu example registry",
+    "max_atoms": 256,
+    "revision": "CHGNet-MatPES-PBE-2026.9-1M"
+  },
+  "matcalc_tensornet": {
+    "backend": "matcalc",
+    "model": "TensorNet-MatPES-PBE-2025.2",
+    "elements": [
+      "Cu"
+    ],
+    "demo_only": true,
+    "domain": "TensorNet-MatPES-PBE-2025.2; Cu example registry",
+    "max_atoms": 256,
+    "revision": "TensorNet-MatPES-PBE-2025.2"
+  },
+  "matcalc_qet": {
+    "backend": "matcalc",
+    "model": "QET-MatPES-PBE-2025.2",
+    "elements": [
+      "Cu"
+    ],
+    "demo_only": true,
+    "domain": "QET-MatPES-PBE-2025.2; Cu example registry",
+    "max_atoms": 256,
+    "revision": "QET-MatPES-PBE-2025.2"
+  },
+  "matcalc_sevennet": {
+    "backend": "matcalc",
+    "model": "SevenNet-MPtrj-0",
+    "elements": [
+      "Cu"
+    ],
+    "demo_only": true,
+    "domain": "SevenNet-MPtrj-0; Cu example registry",
+    "max_atoms": 256,
+    "revision": "SevenNet-MPtrj-0"
+  },
+  "matcalc_orb": {
+    "backend": "matcalc",
+    "model": "ORB-OMat24-v3-conservative-inf",
+    "elements": [
+      "Cu"
+    ],
+    "demo_only": true,
+    "domain": "ORB-OMat24-v3-conservative-inf; Cu example registry",
+    "max_atoms": 256,
+    "revision": "ORB-OMat24-v3-conservative-inf"
+  },
+  "matcalc_pet": {
+    "backend": "matcalc",
+    "model": "PET-OMat24-1.0.0-S",
+    "elements": [
+      "Cu"
+    ],
+    "demo_only": true,
+    "domain": "PET-OMat24-1.0.0-S; Cu example registry",
+    "max_atoms": 256,
+    "revision": "PET-OMat24-1.0.0-S"
+  },
+  "matcalc_uma": {
+    "backend": "matcalc",
+    "model": "UMA-S-1.1",
+    "elements": [
+      "Cu"
+    ],
+    "demo_only": true,
+    "domain": "UMA-S-1.1; Cu example registry",
+    "max_atoms": 256,
+    "revision": "UMA-S-1.1"
+  }
+}

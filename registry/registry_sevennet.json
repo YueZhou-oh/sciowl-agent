@@ -1,0 +1,14 @@
+{
+  "sevennet_0": {
+    "backend": "sevennet",
+    "model": "7net-0",
+    "device": "auto",
+    "elements": [
+      "Cu"
+    ],
+    "max_atoms": 256,
+    "demo_only": true,
+    "domain": "SevenNet-0; Cu example registry",
+    "revision": "sevenn-0.13.0/7net-0"
+  }
+}

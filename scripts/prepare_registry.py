@@ -13,9 +13,10 @@ def prepare_registry(root, output, explicit=None):
             raise ValueError(f'Registry is not a file: {path}')
         return path
     merged, sources = {}, []
-    for name in ('registry_mace.json', 'registry_nep.json', 'registry_grace.json',
-                 'registry/registry_mace.json', 'registry/registry_nep.json', 'registry/registry_grace.json'):
-        path = root / name
+    filenames = ('registry_mace.json', 'registry_nep.json', 'registry_grace.json',
+                 'registry_matcalc.json', 'registry_sevennet.json')
+    paths = (directory / name for directory in (root, root / 'registry') for name in filenames)
+    for path in paths:
         if not path.is_file():
             continue
         entries = json.loads(path.read_text())
