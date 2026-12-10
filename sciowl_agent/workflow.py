@@ -27,7 +27,10 @@ def run_structure(store, model, path, request, session, *, registry=None,
                "Use this registered ID for the user's input structure.\n"
                + (f"Use potential_id {potential}.\n" if potential else
                   "Choose a compatible registered potential; do not invent one.\n")
-               + "Preflight observations: " + json.dumps(checks) + "\n"
+               + "Structure inspection: " + json.dumps(checks["inspection"]) + "\n"
+               + (f"Potential compatibility: {json.dumps(checks['compatibility'])}\n" if potential else
+                  f"Registered potential count: {checks['potentials']['total']}. "
+                  "Use list_potentials to find a potential by name or backend.\n")
                + "Retrieve calculation results with get_result before reporting.\n"
                + "User request:\n" + request)
     constraints = {}
