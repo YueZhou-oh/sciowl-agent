@@ -39,10 +39,16 @@ def run_one(store, timeout_s=600., *, show_progress=False):
             "implementation_sha256":{p.name:hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in Path(__file__).parent.glob('*.py')},
             "packages":{p:importlib.metadata.version(p) for p in ["ase","numpy","scipy","pydantic"]}}
-        if job["spec"]["potential"]["backend"] == "mace":
-            for package in ("mace-torch", "torch", "e3nn"):
-                with suppress(importlib.metadata.PackageNotFoundError):
-                    provenance["packages"][package] = importlib.metadata.version(package)
+        backend = job["spec"]["potential"]["backend"]
+        packages = ()
+        if backend == "mace":
+            packages = ("mace-torch", "torch", "e3nn")
+        elif backend == "matcalc":
+            packages = ("matcalc", "matgl", "mace-torch", "tensorpotential", "sevenn",
+                        "orb-models", "upet", "fairchem-core", "torch", "tensorflow")
+        for package in packages:
+            with suppress(importlib.metadata.PackageNotFoundError):
+                provenance["packages"][package] = importlib.metadata.version(package)
         result["provenance_id"]=store.put_json(provenance,"provenance")
         rid=store.put_json(result,"result",{"job_id":job["id"]})
         store.finish(job["id"],job["owner"],"completed",{"result_id":rid})

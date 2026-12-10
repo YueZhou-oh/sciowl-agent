@@ -98,6 +98,9 @@ class Registry:
             if cfg.get("device","cpu").startswith("npu"):
                 raise ValueError("Upstream MACE NPU execution is not validated by this release; use a separately validated backend")
             cfg["model_path"] = str(path)
+        elif cfg["backend"] == "matcalc":
+            from .matcalc_backend import validate_config
+            validate_config(cfg)
         elif cfg["backend"] == "grace":
             from .grace import validate_config
             cfg = validate_config(cfg, atoms)
@@ -119,6 +122,9 @@ class Registry:
 def calculator(cfg,directory=None):
     if cfg["backend"] == "emt":
         return EMT()
+    if cfg["backend"] == "matcalc":
+        from .matcalc_backend import load_calculator
+        return load_calculator(cfg)
     if cfg["backend"] == "espresso":
         from ase.calculators.espresso import Espresso,EspressoProfile
         if directory is None:
