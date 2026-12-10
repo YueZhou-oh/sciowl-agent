@@ -32,3 +32,24 @@ def test_registry_discovered(tmp_path, backend, location):
     (directory / f'registry_{backend}.json').write_text(json.dumps(entries))
     out = prepare_registry(tmp_path, tmp_path / 'combined.json')
     assert json.loads(out.read_text()) == entries
+
+
+def test_shared_registry_allowlist_survives_merge(tmp_path):
+    from pathlib import Path
+
+    from ase import Atoms
+
+    from sciowl_agent.science import Registry
+
+    root = Path(__file__).resolve().parents[1]
+    registry = Registry(prepare_registry(root, tmp_path / 'merged.json'))
+    atoms = Atoms('LiFePO4')
+    expected = registry.checked(atoms, 'mace_omat', verify_assets=False)['elements']
+    assert len(set(expected)) == 89
+    for pid in ('matcalc_chgnet', 'matcalc_m3gnet', 'matcalc_qet', 'matcalc_tensornet'):
+        assert registry.checked(atoms, pid)['elements'] == expected
+        with pytest.raises(ValueError, match='does not cover'):
+            registry.checked(Atoms('Po'), pid)
+    registry.entries['matcalc_qet']['element_set'] = 'unknown'
+    with pytest.raises(ValueError, match='Unknown element_set'):
+        registry.checked(atoms, 'matcalc_qet')

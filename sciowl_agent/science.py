@@ -14,6 +14,7 @@ from ase.md.verlet import VelocityVerlet
 from ase.md.langevin import Langevin
 from ase.md.velocitydistribution import MaxwellBoltzmannDistribution, Stationary
 from ase.constraints import FixCom
+from .element_sets import ELEMENT_SETS
 from .reliability import preflight
 
 
@@ -83,6 +84,13 @@ class Registry:
         if pid not in self.entries:
             raise ValueError("Unregistered potential")
         cfg = dict(self.entries[pid])
+        if "element_set" in cfg:
+            name = cfg.pop("element_set")
+            if "elements" in cfg:
+                raise ValueError("Specify either elements or element_set")
+            if not isinstance(name, str) or name not in ELEMENT_SETS:
+                raise ValueError(f"Unknown element_set: {name!r}")
+            cfg["elements"] = list(ELEMENT_SETS[name])
         if not set(atoms.get_chemical_symbols()).issubset(cfg["elements"]):
             raise ValueError("Potential does not cover these elements")
         if len(atoms)>cfg.get("max_atoms",256):
@@ -103,7 +111,7 @@ class Registry:
                 raise ValueError("The native SevenNet backend requires the 7net-0 checkpoint")
         elif cfg["backend"] == "matcalc":
             from .matcalc_backend import validate_config
-            validate_config(cfg)
+            cfg = validate_config(cfg)
         elif cfg["backend"] == "grace":
             from .grace import validate_config
             cfg = validate_config(cfg, atoms)
