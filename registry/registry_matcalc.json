@@ -43,28 +43,6 @@
     "max_atoms": 256,
     "revision": "QET-MatPES-PBE-2025.2"
   },
-  "matcalc_mace": {
-    "backend": "matcalc",
-    "model": "MACE-OMat24-0-medium",
-    "elements": [
-      "Cu"
-    ],
-    "demo_only": true,
-    "domain": "MACE-OMat24-0-medium; Cu example registry",
-    "max_atoms": 256,
-    "revision": "MACE-OMat24-0-medium"
-  },
-  "matcalc_grace": {
-    "backend": "matcalc",
-    "model": "GRACE-SMAX-OMat24-2L-medium",
-    "elements": [
-      "Cu"
-    ],
-    "demo_only": true,
-    "domain": "GRACE-SMAX-OMat24-2L-medium; Cu example registry",
-    "max_atoms": 256,
-    "revision": "GRACE-SMAX-OMat24-2L-medium"
-  },
   "matcalc_sevennet": {
     "backend": "matcalc",
     "model": "SevenNet-MPtrj-0",

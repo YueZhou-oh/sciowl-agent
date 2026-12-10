@@ -317,8 +317,6 @@ the selected checkpoint's documented coverage before submitting other compositio
 | SciOWL potential ID | MatCalc provider extra |
 | --- | --- |
 | `matcalc_m3gnet`, `matcalc_chgnet`, `matcalc_tensornet`, `matcalc_qet` | `matgl` |
-| `matcalc_mace` | `mace` |
-| `matcalc_grace` | `grace` |
 | `matcalc_sevennet` | `sevennet` |
 | `matcalc_orb` | `orb` |
 | `matcalc_pet` | `upet` |

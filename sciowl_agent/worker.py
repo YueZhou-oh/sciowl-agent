@@ -46,8 +46,8 @@ def run_one(store, timeout_s=600., *, show_progress=False):
         elif backend == "sevennet":
             packages = ("sevenn", "torch", "torch-geometric", "e3nn")
         elif backend == "matcalc":
-            packages = ("matcalc", "matgl", "mace-torch", "tensorpotential", "sevenn",
-                        "orb-models", "upet", "fairchem-core", "torch", "tensorflow")
+            packages = ("matcalc", "matgl", "sevenn",
+                        "orb-models", "upet", "fairchem-core", "torch")
         for package in packages:
             with suppress(importlib.metadata.PackageNotFoundError):
                 provenance["packages"][package] = importlib.metadata.version(package)
