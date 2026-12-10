@@ -242,8 +242,8 @@ and retrieves results. Five optimization steps are a limit, not a convergence gu
 
 `scripts/prepare_registry.py` merges `registry_mace.json`, `registry_nep.json`, `registry_grace.json`,
 `registry_matcalc.json`, and `registry_sevennet.json`
-from the repository root and `registry/`. It does not interpret the request or load
-models; the agent receives the available registry and interprets the request.
+from the repository root and `registry/`. The worker uses the merged registry for
+compatibility checks and calculator selection.
 Conflicting entries fail explicitly. `SCIOWL_REGISTRY` optionally selects a single
 existing registry instead. Checkpoint, executable, and runtime-library paths in
 `registry/registry_nep.json` describe the configured local installation; adjust
@@ -312,8 +312,13 @@ returns a local miss. No ToolUniverse installation is needed for this backend.
 
 Use the [MatCalc registry](registry/registry_matcalc.json) with the existing single-point,
 batch, fixed-cell relaxation, EOS, and MD tools. Each ID selects one canonical checkpoint.
-The sample registry admits Cu for the supplied CIF. Extend an entry's `elements` using
-the selected checkpoint's documented coverage before submitting other compositions.
+The MACE OMat24, CHGNet, M3GNet, QET, and TensorNet entries share the
+`omat24_matpes_89` element set. It covers H through Pu excluding Po, At, Rn, Fr,
+and Ra. Other sample entries use a Cu allowlist. To set a custom allowlist,
+replace `element_set` with an inline `elements` array for the selected checkpoint.
+SciOWL resolves the allowlist locally and records the resolved list in the job.
+The one-command prompt includes a potential count or the requested potential's
+compatibility summary. Use `list_potentials` to retrieve catalog details as needed.
 
 | SciOWL potential ID | MatCalc provider extra |
 | --- | --- |

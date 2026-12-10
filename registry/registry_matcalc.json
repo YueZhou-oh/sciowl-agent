@@ -2,44 +2,36 @@
   "matcalc_m3gnet": {
     "backend": "matcalc",
     "model": "M3GNet-MatPES-PBE-2025.2",
-    "elements": [
-      "Cu"
-    ],
+    "element_set": "omat24_matpes_89",
     "demo_only": true,
-    "domain": "M3GNet-MatPES-PBE-2025.2; Cu example registry",
+    "domain": "M3GNet-MatPES-PBE-2025.2; MatPES PBE foundation potential",
     "max_atoms": 256,
     "revision": "M3GNet-MatPES-PBE-2025.2"
   },
   "matcalc_chgnet": {
     "backend": "matcalc",
     "model": "CHGNet-MatPES-PBE-2026.9-1M",
-    "elements": [
-      "Cu"
-    ],
+    "element_set": "omat24_matpes_89",
     "demo_only": true,
-    "domain": "CHGNet-MatPES-PBE-2026.9-1M; Cu example registry",
+    "domain": "CHGNet-MatPES-PBE-2026.9-1M; MatPES PBE foundation potential",
     "max_atoms": 256,
     "revision": "CHGNet-MatPES-PBE-2026.9-1M"
   },
   "matcalc_tensornet": {
     "backend": "matcalc",
     "model": "TensorNet-MatPES-PBE-2025.2",
-    "elements": [
-      "Cu"
-    ],
+    "element_set": "omat24_matpes_89",
     "demo_only": true,
-    "domain": "TensorNet-MatPES-PBE-2025.2; Cu example registry",
+    "domain": "TensorNet-MatPES-PBE-2025.2; MatPES PBE foundation potential",
     "max_atoms": 256,
     "revision": "TensorNet-MatPES-PBE-2025.2"
   },
   "matcalc_qet": {
     "backend": "matcalc",
     "model": "QET-MatPES-PBE-2025.2",
-    "elements": [
-      "Cu"
-    ],
+    "element_set": "omat24_matpes_89",
     "demo_only": true,
-    "domain": "QET-MatPES-PBE-2025.2; Cu example registry",
+    "domain": "QET-MatPES-PBE-2025.2; MatPES PBE foundation potential",
     "max_atoms": 256,
     "revision": "QET-MatPES-PBE-2025.2"
   },
