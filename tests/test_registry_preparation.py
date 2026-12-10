@@ -23,8 +23,12 @@ def test_missing_registry(tmp_path):
         prepare_registry(tmp_path, tmp_path / 'out.json')
 
 
-def test_grace_registry_discovered(tmp_path):
-    (tmp_path / 'registry').mkdir()
-    (tmp_path / 'registry/registry_grace.json').write_text(json.dumps({'grace': {'backend': 'grace'}}))
+@pytest.mark.parametrize('backend', ['grace', 'matcalc', 'sevennet'])
+@pytest.mark.parametrize('location', ['.', 'registry'])
+def test_registry_discovered(tmp_path, backend, location):
+    directory = tmp_path / location
+    directory.mkdir(exist_ok=True)
+    entries = {'example': {'backend': backend}}
+    (directory / f'registry_{backend}.json').write_text(json.dumps(entries))
     out = prepare_registry(tmp_path, tmp_path / 'combined.json')
-    assert json.loads(out.read_text()) == {'grace': {'backend': 'grace'}}
+    assert json.loads(out.read_text()) == entries

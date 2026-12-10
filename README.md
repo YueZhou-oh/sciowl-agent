@@ -240,7 +240,8 @@ path is resolved relative to your current directory. It imports the structure,
 lets the agent check compatibility and select the requested registered potential,
 and retrieves results. Five optimization steps are a limit, not a convergence guarantee.
 
-`scripts/prepare_registry.py` merges `registry_mace.json` and `registry_nep.json`
+`scripts/prepare_registry.py` merges `registry_mace.json`, `registry_nep.json`, `registry_grace.json`,
+`registry_matcalc.json`, and `registry_sevennet.json`
 from the repository root and `registry/`. It does not interpret the request or load
 models; the agent receives the available registry and interprets the request.
 Conflicting entries fail explicitly. `SCIOWL_REGISTRY` optionally selects a single
@@ -309,7 +310,7 @@ returns a local miss. No ToolUniverse installation is needed for this backend.
 
 ### MatCalc foundation potentials
 
-Use the opt-in [MatCalc registry](registry/registry_matcalc.json) with the existing single-point,
+Use the [MatCalc registry](registry/registry_matcalc.json) with the existing single-point,
 batch, fixed-cell relaxation, EOS, and MD tools. Each ID selects one canonical checkpoint.
 The sample registry admits Cu for the supplied CIF. Extend an entry's `elements` using
 the selected checkpoint's documented coverage before submitting other compositions.
