@@ -2,6 +2,7 @@
   "matcalc_m3gnet": {
     "backend": "matcalc",
     "model": "M3GNet-MatPES-PBE-2025.2",
+    "model_path": "/dpc-zhouy/zhouy/sciowl-agent-ckpts/M3GNet-PES-MatPES-PBE-2025.2",
     "element_set": "omat24_matpes_89",
     "demo_only": true,
     "domain": "M3GNet-MatPES-PBE-2025.2; MatPES PBE foundation potential",
@@ -11,6 +12,7 @@
   "matcalc_chgnet": {
     "backend": "matcalc",
     "model": "CHGNet-MatPES-PBE-2026.9-1M",
+    "model_path": "/dpc-zhouy/zhouy/sciowl-agent-ckpts/CHGNet-PES-MatPES-PBE-1M-2026.9",
     "element_set": "omat24_matpes_89",
     "demo_only": true,
     "domain": "CHGNet-MatPES-PBE-2026.9-1M; MatPES PBE foundation potential",
@@ -20,6 +22,7 @@
   "matcalc_tensornet": {
     "backend": "matcalc",
     "model": "TensorNet-MatPES-PBE-2025.2",
+    "model_path": "/dpc-zhouy/zhouy/sciowl-agent-ckpts/TensorNet-PES-MatPES-PBE-2025.3",
     "element_set": "omat24_matpes_89",
     "demo_only": true,
     "domain": "TensorNet-MatPES-PBE-2025.2; MatPES PBE foundation potential",
@@ -29,6 +32,7 @@
   "matcalc_qet": {
     "backend": "matcalc",
     "model": "QET-MatPES-PBE-2025.2",
+    "model_path": "/dpc-zhouy/zhouy/sciowl-agent-ckpts/QET-PES-MatPES-PBE-2025.3",
     "element_set": "omat24_matpes_89",
     "demo_only": true,
     "domain": "QET-MatPES-PBE-2025.2; MatPES PBE foundation potential",
