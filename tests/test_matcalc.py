@@ -60,3 +60,43 @@ def test_pretrained_copper():
     result = predict_frame(atoms, "required")
     assert np.asarray(result["forces_eV_per_A"]).shape == (4, 3)
     assert len(result["stress_eV_per_A3"]) == 6
+
+
+@pytest.mark.parametrize("family", ["CHGNet", "M3GNet", "QET", "TensorNet"])
+def test_local_checkpoint_job(family, tmp_path, monkeypatch):
+    checkpoint = tmp_path / "weights"
+    checkpoint.mkdir()
+    for name in ("model.json", "model.pt", "state.pt"):
+        (checkpoint / name).touch()
+    module = ModuleType("matcalc")
+    utils = ModuleType("matcalc.utils")
+    utils.MODEL_REGISTRY = {}
+    module.load_fp = lambda *a, **kw: pytest.fail("unexpected named lookup")
+    calls = []
+
+    class TestLoader:
+        @staticmethod
+        def load_matgl(path, **kwargs):
+            calls.append((path, kwargs))
+            return EMT()
+
+    utils.PESCalculator = TestLoader
+    monkeypatch.setitem(sys.modules, "matcalc", module)
+    monkeypatch.setitem(sys.modules, "matcalc.utils", utils)
+    monkeypatch.chdir(tmp_path)
+    pid = "matcalc_" + family.lower()
+    registry = Registry(REGISTRY)
+    registry.entries[pid].update(model=family + "-local", model_path="weights", device="cpu")
+    store = Store(tmp_path / "workspace")
+    gateway = Gateway(store, registry)
+    args = {"structure_id": atoms_to_id(store, bulk("Cu", cubic=True)), "potential_id": pid}
+    jid = gateway.call("evaluate_energy_forces", args)["job_id"]
+    assert store.job(jid)["spec"]["potential"]["model_path"] == str(checkpoint)
+    monkeypatch.chdir(store.root)
+    assert run_one(store)
+    assert gateway.call("get_result", {"job_id": jid})["ready"]
+    assert calls == [(str(checkpoint), {"device": "cpu"})]
+    (checkpoint / "state.pt").unlink()
+    registry.entries[pid]["model_path"] = str(checkpoint)
+    error = gateway.call("evaluate_energy_forces", args)
+    assert not error["ok"] and "missing state.pt" in error["error"]["message"]

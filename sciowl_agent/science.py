@@ -103,7 +103,7 @@ class Registry:
                 raise ValueError("The native SevenNet backend requires the 7net-0 checkpoint")
         elif cfg["backend"] == "matcalc":
             from .matcalc_backend import validate_config
-            validate_config(cfg)
+            cfg = validate_config(cfg)
         elif cfg["backend"] == "grace":
             from .grace import validate_config
             cfg = validate_config(cfg, atoms)
