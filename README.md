@@ -345,6 +345,34 @@ Supply a registry `device` only for loaders that accept it. Job provenance captu
 canonical model name and installed package versions. The native local MACE and isolated
 GRACE integrations remain available through their existing registries.
 
+#### Local MatGL checkpoints
+
+For CHGNet, M3GNet, QET, and TensorNet, set `model_path` in the corresponding
+MatCalc registry entry to a directory containing `model.json`, `model.pt`, and
+`state.pt`. The worker loads that directory directly. A missing file fails
+preflight. Omit `model_path` to use the existing named-model lookup.
+Use an absolute path shared by the CLI and worker. Relative paths resolve from
+the submitting process's working directory. Keep `model`, `revision`, and
+`domain` consistent with the weights actually staged.
+
+For example, copy the registry, update QET, and select the copy:
+
+```bash
+export SCIOWL_REGISTRY="$PWD/registry.local.json"
+python - <<'PYTHON'
+import json
+import os
+from pathlib import Path
+
+cfg = json.loads(Path("registry/registry_matcalc.json").read_text())
+weights = Path("/dpc-zhouy/zhouy/sciowl-agent-ckpts/QET-PES-MatPES-PBE-2025.3")
+cfg["matcalc_qet"].update(model=weights.name, revision=weights.name,
+                          domain=f"{weights.name}; Cu example registry",
+                          model_path=str(weights))
+Path(os.environ["SCIOWL_REGISTRY"]).write_text(json.dumps(cfg, indent=2) + "\n")
+PYTHON
+```
+
 ### SevenNet with the existing Python 3.10 worker
 
 The native `sevennet_0` entry uses SevenNet's ASE calculator and the same `7net-0`

@@ -1,15 +1,28 @@
 """Named MatCalc foundation potentials used by the existing ASE worker."""
 import sys
 from contextlib import redirect_stdout
+from pathlib import Path
 
 
 def validate_config(cfg):
     if not isinstance(cfg.get("model"), str) or not cfg["model"].strip():
-        raise ValueError("MatCalc requires a canonical model name in the registry")
+        raise ValueError("MatCalc requires a model name in the registry")
+    if "model_path" not in cfg:
+        return cfg
+    if cfg["model"].split("-", 1)[0].lower() not in {"chgnet", "m3gnet", "qet", "tensornet"}:
+        raise ValueError("MatCalc model_path supports CHGNet, M3GNet, QET, and TensorNet")
+    value = cfg["model_path"]
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("MatCalc model_path must name a local checkpoint directory")
+    path = Path(value).expanduser().resolve()
+    missing = [name for name in ("model.json", "model.pt", "state.pt") if not (path / name).is_file()]
+    if missing:
+        raise ValueError(f"Incomplete MatGL checkpoint at {path}: missing {', '.join(missing)}")
+    return {**cfg, "model_path": str(path)}
 
 
 def load_calculator(cfg):
-    validate_config(cfg)
+    cfg = validate_config(cfg)
     try:
         from matcalc import load_fp
         from matcalc.utils import MODEL_REGISTRY
@@ -19,10 +32,13 @@ def load_calculator(cfg):
             "Install sciowl-agent[matcalc] and the selected MatCalc provider."
         ) from exc
     name = cfg["model"]
-    if name not in MODEL_REGISTRY:
+    if "model_path" not in cfg and name not in MODEL_REGISTRY:
         raise ValueError(f"Unknown canonical MatCalc model: {name}")
     # Device keywords vary across providers. Use the upstream default unless configured.
     options = {"device": cfg["device"]} if "device" in cfg else {}
     # Some providers print initialization messages. Keep CLI stdout valid JSON.
     with redirect_stdout(sys.stderr):
+        if "model_path" in cfg:
+            from matcalc.utils import PESCalculator
+            return PESCalculator.load_matgl(cfg["model_path"], **options)
         return load_fp(name, **options)
