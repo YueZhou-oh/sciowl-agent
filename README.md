@@ -378,6 +378,51 @@ Path(os.environ["SCIOWL_REGISTRY"]).write_text(json.dumps(cfg, indent=2) + "\n")
 PYTHON
 ```
 
+#### Checking QET on a V100 worker
+
+From the repository root, use the same Python interpreter and checkpoint as the
+worker. This opt-in test evaluates energy and atomic forces on the Cu CIF.
+It runs offline and needs no LLM endpoint.
+
+```bash
+export SCIOWL_PYTHON="$CONDA_PREFIX/bin/python"
+export SCIOWL_TEST_QET_PATH="/dpc-zhouy/zhouy/sciowl-agent-ckpts/QET-PES-MatPES-PBE-2025.3"
+SCIOWL_TEST_QET_DEVICE=cuda "$SCIOWL_PYTHON" -m pytest -q tests/test_matcalc.py::test_local_qet_inference
+```
+
+On the reported Torch 2.6.0+cu124 setup, two failures occurred at different stages.
+
+- During checkpoint loading, MatGL wrapped a Torch custom-op registration error
+  in `Bad serialized model or bad model name`. Look for `infer_schema` and
+  `list[Tensor]` in the original exception before replacing checkpoint files.
+- During the first energy evaluation, the neighbor-list provider requested
+  `cuda:0` from Warp. Warp 1.20.0 reported only a CPU device and required
+  a newer driver than the installed CUDA 12.4 driver. A successful calculator
+  constructor does not exercise this path.
+
+To isolate the device issue, repeat the test with `SCIOWL_TEST_QET_DEVICE=cpu`.
+For dependency experiments, clone the worker environment first, check its
+installed requirements with `python -m pip check`, and rerun the CUDA test
+before submitting a relaxation. A CPU pass verifies only the CPU path.
+
+**After uninstalling `nvalchemi-toolkit-ops` and `warp-lang`**
+
+Removing these packages can leave an installed provider with an unsatisfied
+dependency. A clean dependency check alone cannot establish CUDA compatibility.
+
+- [ ] Activate the worker environment and confirm its interpreter with
+  `python -c 'import sys; print(sys.executable)'`. Set
+  `export SCIOWL_PYTHON="$(command -v python)"` for the subsequent run.
+- [ ] Run `python -m pip show nvalchemi-toolkit-ops warp-lang`. After removal,
+  expect pip to report both packages as missing.
+- [ ] Run `python -m pip check`. If it reports a missing requirement, record
+  the provider and version it names. Resolve the conflict in a cloned worker
+  environment before submitting jobs. A later provider install or upgrade can
+  pull the packages back in.
+- [ ] Run the offline QET smoke test above with `SCIOWL_TEST_QET_DEVICE=cuda`
+  in a fresh process. Confirm pytest reports **1 passed** before running a
+  relaxation. A skipped test means inference was never exercised.
+
 ### SevenNet with the existing Python 3.10 worker
 
 The native `sevennet_0` entry uses SevenNet's ASE calculator and the same `7net-0`

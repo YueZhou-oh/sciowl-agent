@@ -8,6 +8,7 @@ from types import ModuleType
 import numpy as np
 import pytest
 from ase.build import bulk
+from ase.io import read
 from ase.calculators.emt import EMT
 
 from sciowl_agent.gateway import Gateway
@@ -60,6 +61,20 @@ def test_pretrained_copper():
     result = predict_frame(atoms, "required")
     assert np.asarray(result["forces_eV_per_A"]).shape == (4, 3)
     assert len(result["stress_eV_per_A3"]) == 6
+
+
+@pytest.mark.skipif(not os.environ.get("SCIOWL_TEST_QET_PATH"),
+                    reason="requires a local QET checkpoint")
+def test_local_qet_inference(monkeypatch):
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    cfg = dict(ENTRIES["matcalc_qet"], model_path=os.environ["SCIOWL_TEST_QET_PATH"],
+               device=os.environ.get("SCIOWL_TEST_QET_DEVICE", "cpu"))
+    atoms = read(REGISTRY.parents[1] / "scripts" / "Cu4_fcc_emt_demo.cif")
+    atoms.calc = calculator(cfg)
+    assert np.isfinite(atoms.get_potential_energy())
+    forces = atoms.get_forces()
+    assert forces.shape == (len(atoms), 3)
+    assert np.isfinite(forces).all()
 
 
 @pytest.mark.parametrize("family", ["CHGNet", "M3GNet", "QET", "TensorNet"])
