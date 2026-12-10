@@ -348,12 +348,14 @@ GRACE integrations remain available through their existing registries.
 
 The native `sevennet_0` entry uses SevenNet's ASE calculator and the same `7net-0`
 checkpoint as MatCalc's `SevenNet-MPtrj-0`. In the active SciOWL environment,
-the following pins the installed Torch build during dependency resolution:
+the following pins the Torch distribution version recorded for pip during dependency resolution:
 
 ```bash
 export SCIOWL_PYTHON="$(python -c 'import sys; print(sys.executable)')"
 pin="$(mktemp)"
-"$SCIOWL_PYTHON" -c 'import torch; print("torch==" + torch.__version__)' > "$pin"
+"$SCIOWL_PYTHON" -c 'from importlib.metadata import version; print("torch==" + version("torch"))' > "$pin"
+"$SCIOWL_PYTHON" -m pip install --dry-run -c "$pin" '.[sevennet]'
+# Proceed only if the plan keeps the installed torch distribution.
 "$SCIOWL_PYTHON" -m pip install -c "$pin" '.[sevennet]'
 export SCIOWL_REGISTRY="$PWD/registry/registry_sevennet.json"
 bash docs/run_at_once.sh scripts/Cu4_fcc_emt_demo.cif \
