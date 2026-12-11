@@ -350,6 +350,33 @@ Supply a registry `device` only for loaders that accept it. Job provenance captu
 canonical model name and installed package versions. The native local MACE and isolated
 GRACE integrations remain available through their existing registries.
 
+#### PET on Torch 2.6.0 and V100
+
+If PET fails on its first force evaluation with `scatter(): Expected dtype int64 for index`
+in metatrain 2026.4.1, use a dedicated PET worker environment with the existing
+Torch 2.6.0+cu124 installation. From the activated environment:
+
+```bash
+export SCIOWL_PYTHON="$CONDA_PREFIX/bin/python"
+"$SCIOWL_PYTHON" -m pip install 'upet==0.2.6' 'metatrain==2026.3.1'
+```
+
+For the V100 setup where the installed Warp build requires a newer CUDA driver,
+the following command also removes the incompatible optional acceleration packages.
+The PET version pins address the scatter error. Removing Warp is a separate environment change.
+
+```bash
+"$SCIOWL_PYTHON" -m pip uninstall -y nvalchemi-toolkit-ops warp-lang
+"$SCIOWL_PYTHON" -m pip check
+"$SCIOWL_PYTHON" -c 'from upet.calculator import UPETCalculator; print("PET import OK")'
+```
+
+Set `matcalc_pet.model_path` in the registry to the local
+`pet-omat-s-v1.0.0.ckpt` file. SciOWL's local loader supports the UPET 0.2.6
+import path. Installing the MatCalc 0.8.0 `upet` extra again requests UPET
+0.3.0 or newer. Verify force evaluation on the target worker before relying on
+the relaxation results.
+
 #### Local UMA Small 1.1 checkpoint
 
 In the existing `matcalc_uma` registry entry, keep `"model": "UMA-S-1.1"`
