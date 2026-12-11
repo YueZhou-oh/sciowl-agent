@@ -358,7 +358,8 @@ Torch 2.6.0+cu124 installation. From the activated environment:
 
 ```bash
 export SCIOWL_PYTHON="$CONDA_PREFIX/bin/python"
-"$SCIOWL_PYTHON" -m pip install 'upet==0.2.6' 'metatrain==2026.3.1'
+# From the SciOWL repository root, using Python 3.12 with torch 2.6.0+cu124 installed:
+"$SCIOWL_PYTHON" -m pip install -e '.[pet-v100]'
 ```
 
 For the V100 setup where the installed Warp build requires a newer CUDA driver,
