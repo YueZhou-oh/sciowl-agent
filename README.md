@@ -350,6 +350,14 @@ Supply a registry `device` only for loaders that accept it. Job provenance captu
 canonical model name and installed package versions. The native local MACE and isolated
 GRACE integrations remain available through their existing registries.
 
+#### Local UMA Small 1.1 checkpoint
+
+In the existing `matcalc_uma` registry entry, keep `"model": "UMA-S-1.1"`
+and set `model_path` to the local UMA directory. The worker reads
+`checkpoints/uma-s-1p1.pt` and `references/iso_atom_elem_refs.yaml` under
+that directory and uses the FairChem `omat` task. Select `"device": "cuda"`
+for a GPU worker. This path uses the local loader from fairchem-core 2.6.0.
+
 #### Local MatGL checkpoints
 
 For CHGNet, M3GNet, QET, and TensorNet, set `model_path` in the corresponding
