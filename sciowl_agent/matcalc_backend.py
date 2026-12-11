@@ -11,8 +11,12 @@ def validate_config(cfg):
         return cfg
     value = cfg["model_path"]
     if not isinstance(value, str) or not value.strip():
-        raise ValueError("MatCalc model_path must name a local checkpoint directory")
+        raise ValueError("MatCalc model_path must name a local checkpoint")
     path = Path(value).expanduser().resolve()
+    if cfg["model"] == "PET-OMat24-1.0.0-S":
+        if not path.is_file() or path.suffix != ".ckpt":
+            raise ValueError(f"PET model_path must name an existing .ckpt file: {path}")
+        return {**cfg, "model_path": str(path)}
     if cfg["model"] == "UMA-S-1.1":
         required = ("checkpoints/uma-s-1p1.pt", "references/iso_atom_elem_refs.yaml")
     elif cfg["model"].split("-", 1)[0].lower() in {"chgnet", "m3gnet", "qet", "tensornet"}:
@@ -43,6 +47,9 @@ def load_calculator(cfg):
     # Some providers print initialization messages. Keep CLI stdout valid JSON.
     with redirect_stdout(sys.stderr):
         if "model_path" in cfg:
+            if name == "PET-OMat24-1.0.0-S":
+                from upet.ase import UPETCalculator
+                return UPETCalculator(checkpoint_path=cfg["model_path"], **options)
             if name == "UMA-S-1.1":
                 from fairchem.core import FAIRChemCalculator
                 from fairchem.core.units.mlip_unit import load_predict_unit
