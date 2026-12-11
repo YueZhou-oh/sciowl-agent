@@ -115,3 +115,30 @@ def test_local_checkpoint_job(family, tmp_path, monkeypatch):
     registry.entries[pid]["model_path"] = str(checkpoint)
     error = gateway.call("evaluate_energy_forces", args)
     assert not error["ok"] and "missing state.pt" in error["error"]["message"]
+
+
+def test_local_uma_loader(tmp_path, monkeypatch):
+    from unittest.mock import MagicMock
+    from sciowl_agent.matcalc_backend import load_calculator
+
+    weights = tmp_path / "checkpoints/uma-s-1p1.pt"
+    refs = tmp_path / "references/iso_atom_elem_refs.yaml"
+    weights.parent.mkdir()
+    weights.touch()
+    cfg = dict(ENTRIES["matcalc_uma"], model_path=str(tmp_path), device="cuda")
+    with pytest.raises(ValueError, match="iso_atom_elem_refs"):
+        load_calculator(cfg)
+    refs.parent.mkdir()
+    refs.write_text("omat: {}")
+    modules = {name: MagicMock() for name in (
+        "matcalc", "matcalc.utils", "fairchem.core", "fairchem.core.units.mlip_unit", "omegaconf"
+    )}
+    monkeypatch.setattr(sys, "modules", {**sys.modules, **modules})
+    calc = load_calculator(cfg)
+    yaml = modules["omegaconf"].OmegaConf.load
+    loader = modules["fairchem.core.units.mlip_unit"].load_predict_unit
+    constructor = modules["fairchem.core"].FAIRChemCalculator
+    yaml.assert_called_once_with(refs)
+    loader.assert_called_once_with(weights, device="cuda", atom_refs=yaml.return_value)
+    constructor.assert_called_once_with(loader.return_value, task_name="omat")
+    assert calc is constructor.return_value
