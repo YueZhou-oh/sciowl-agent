@@ -48,7 +48,12 @@ def load_calculator(cfg):
     with redirect_stdout(sys.stderr):
         if "model_path" in cfg:
             if name == "PET-OMat24-1.0.0-S":
-                from upet.ase import UPETCalculator
+                try:
+                    from upet.ase import UPETCalculator
+                except ModuleNotFoundError as exc:
+                    if exc.name != "upet.ase":
+                        raise
+                    from upet.calculator import UPETCalculator
                 return UPETCalculator(checkpoint_path=cfg["model_path"], **options)
             if name == "UMA-S-1.1":
                 from fairchem.core import FAIRChemCalculator
