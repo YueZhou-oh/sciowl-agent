@@ -9,15 +9,19 @@ def validate_config(cfg):
         raise ValueError("MatCalc requires a model name in the registry")
     if "model_path" not in cfg:
         return cfg
-    if cfg["model"].split("-", 1)[0].lower() not in {"chgnet", "m3gnet", "qet", "tensornet"}:
-        raise ValueError("MatCalc model_path supports CHGNet, M3GNet, QET, and TensorNet")
     value = cfg["model_path"]
     if not isinstance(value, str) or not value.strip():
         raise ValueError("MatCalc model_path must name a local checkpoint directory")
     path = Path(value).expanduser().resolve()
-    missing = [name for name in ("model.json", "model.pt", "state.pt") if not (path / name).is_file()]
+    if cfg["model"] == "UMA-S-1.1":
+        required = ("checkpoints/uma-s-1p1.pt", "references/iso_atom_elem_refs.yaml")
+    elif cfg["model"].split("-", 1)[0].lower() in {"chgnet", "m3gnet", "qet", "tensornet"}:
+        required = ("model.json", "model.pt", "state.pt")
+    else:
+        raise ValueError(f"Unsupported local MatCalc model: {cfg['model']}")
+    missing = [name for name in required if not (path / name).is_file()]
     if missing:
-        raise ValueError(f"Incomplete MatGL checkpoint at {path}: missing {', '.join(missing)}")
+        raise ValueError(f"Incomplete local checkpoint at {path}: missing {', '.join(missing)}")
     return {**cfg, "model_path": str(path)}
 
 
@@ -39,6 +43,18 @@ def load_calculator(cfg):
     # Some providers print initialization messages. Keep CLI stdout valid JSON.
     with redirect_stdout(sys.stderr):
         if "model_path" in cfg:
+            if name == "UMA-S-1.1":
+                from fairchem.core import FAIRChemCalculator
+                from fairchem.core.units.mlip_unit import load_predict_unit
+                from omegaconf import OmegaConf
+
+                root = Path(cfg["model_path"])
+                predictor = load_predict_unit(
+                    root / "checkpoints/uma-s-1p1.pt",
+                    device=cfg.get("device", "cpu"),
+                    atom_refs=OmegaConf.load(root / "references/iso_atom_elem_refs.yaml"),
+                )
+                return FAIRChemCalculator(predictor, task_name="omat")
             from matcalc.utils import PESCalculator
             return PESCalculator.load_matgl(cfg["model_path"], **options)
         return load_fp(name, **options)
